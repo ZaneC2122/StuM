@@ -1,0 +1,62 @@
+
+        body {
+            box-sizing: border-box;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 50%, #6366F1 100%);
+        }
+        .nav-horizontal {
+            background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%);
+        }
+        .nav-item-horizontal {
+            transition: all 0.3s ease;
+        }
+        .nav-item-horizontal:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .nav-item-horizontal.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-bottom: 3px solid white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2563EB, #7C3AED);
+        }
+        .dashboard-section {
+            min-height: 70vh;
+        }
+        /* Style cho Admin/Teacher để quản lý thông báo */
+        .notification-admin-actions {
+             transition: opacity 0.3s ease;
+             opacity: 0;
+        }
+        .notification-admin-actions.visible {
+             opacity: 1;
+        }
+        .notification-item:hover .notification-admin-actions {
+             opacity: 1;
+        }
+        /* Style cho trạng thái điểm danh */
+        .status-open {
+            background:
+            linear-gradient(90deg, #10B981, #3B82F6);
+        }
+        /* Thiết lập phông chữ hệ thống */
+        body {
+        box-sizing: border-box;
+        font-family: system-ui, Arial, Segoe UI, Roboto, Helvetica, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+        }
+        /*Giới hạn chiều cao và cho phép cuộn */
+        .authModal .bg-white,
+        #authModal .bg-white,
+        #userInfoModal .bg-white,
+        #editNotificationModal .bg-white,
+        #forgotPasswordModal .bg-white,
+        #viewNotificationModal .bg-white,
+        #documentModal .bg-white,
+        #submissionModal .bg-white {
+            overflow-y: auto;
+            max-height: 90vh;
+        }

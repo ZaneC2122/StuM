@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StuM - Hệ thống Quản lý Sinh viên</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full bg-gray-50">
+
+    <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4 relative">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">StuM</h2>
+                <p class="text-gray-600">Hệ thống Quản lý Sinh viên</p>
+            </div>
+
+            <div id="loginForm">
+                <h3 class="text-xl font-semibold mb-4">Đăng nhập</h3>
+                <form id="login" onsubmit="handleLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="login-username">Mã số hoặc email</label>
+                        <input type="text" id="login-username" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="login-password">Mật khẩu</label>
+                        <input type="password" id="login-password" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                    </div>
+
+                    <div class="flex justify-end text-sm mb-4">
+                        <button type="button" onclick="openForgotPasswordModal()" class="text-blue-500 hover:text-blue-700">Quên mật khẩu?</button>
+                    </div>
+
+                    <button type="submit" class="w-full btn-primary text-white py-2 rounded-lg hover:opacity-90 transition duration-200">
+                        Đăng nhập
+                    </button>
+                    <p id="login-error-msg" class="text-red-500 text-center mt-3 hidden">Thông tin đăng nhập không chính xác.</p>
+                </form>
+            </div>
+
+            <div id="adminRegisterForm" class="hidden">
+                <h3 class="text-xl font-semibold mb-4 text-green-600">Admin: Tạo Tài khoản Mới</h3>
+                <form id="registerForm" onsubmit="handleAdminRegister(event)">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Họ và tên</label>
+                        <input type="text" id="register-name" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Mã số</label>
+                        <input type="text" id="register-id" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="VD: SV001, GV101, admin2" required>
+                        <p id="register-error-msg" class="text-red-500 text-sm mt-1 hidden">Mã số này đã tồn tại.</p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                        <input type="email" id="register-email" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Phân quyền</label>
+                        <select id="register-userType" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" onchange="toggleSpecificFields()" required>
+                            <option value="">Chọn loại tài khoản</option>
+                            <option value="student">Sinh viên</option>
+                            <option value="teacher">Giảng viên</option>
+                            <option value="admin">Quản trị viên</option>
+                        </select>
+                    </div>
+
+                    <div id="specificFields" class="border p-4 rounded-lg bg-gray-50 mb-4 hidden">
+                         <h4 class="font-semibold text-gray-700 mb-2">Thông tin tổ chức</h4>
+                         <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Khoa</label>
+                            <input type="text" id="register-faculty" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="VD: Công nghệ thông tin">
+                         </div>
+                         <div id="studentMajorField" class="mb-4 hidden">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Ngành</label>
+                            <input type="text" id="register-major" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="VD: Kỹ thuật phần mềm">
+                         </div>
+                          <div id="teacherDepartmentField" class="mb-4 hidden">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Bộ môn</label>
+                            <input type="text" id="register-department" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="VD: Mạng máy tính">
+                         </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Mật khẩu</label>
+                        <input type="password" id="register-password" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                    </div>
+
+                    <div class="flex space-x-4">
+                        <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition duration-200">
+                            <i class="fas fa-user-plus mr-2"></i>Tạo tài khoản
+                        </button>
+                        <button type="button" onclick="closeAuthModal()" class="w-full bg-gray-300 text-gray-800 py-2 rounded-lg hover:bg-gray-400 transition duration-200">
+                            <i class="fas fa-times mr-2"></i>Hủy
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="userInfoModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-lg w-full mx-4 relative">
+            <h3 class="text-2xl font-bold mb-6 text-blue-600" id="userInfoTitle">Thông tin cá nhân</h3>
+            <form id="editUserInfoForm" onsubmit="handleEditUserInfo(event)">
+                <div class="grid md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-1">Mã số</label>
+                        <input type="text" id="info-id" class="w-full px-3 py-2 border rounded-lg bg-gray-100" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-1">Vai trò</label>
+                        <select id="info-role" class="w-full px-3 py-2 border rounded-lg bg-gray-100" disabled>
+                            <option value="student">Sinh viên</option>
+                            <option value="teacher">Giảng viên</option>
+                            <option value="admin">Quản trị viên</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-1">Họ và tên</label>
+                    <input type="text" id="info-name" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-1">Email</label>
+                    <input type="email" id="info-email" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4 mb-4 border-t pt-4">
+                       <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-1">Khoa</label>
+                            <input type="text" id="info-faculty" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                    <div id="info-major-container">
+                        <label class="block text-gray-700 text-sm font-bold mb-1" id="info-major-label">Ngành/Bộ môn</label>
+                        <input type="text" id="info-major-or-department" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="mb-4 hidden" id="password-field-container">
+                    <label class="block text-gray-700 text-sm font-bold mb-1">Mật khẩu mới (Nếu cần thay đổi)</label>
+                    <input type="text" id="info-password" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="Để trống nếu không muốn đổi mật khẩu">
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4 mb-4 border-t pt-4 mt-4">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-1">Điện thoại</label>
+                        <input type="text" id="info-phone" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-1">Ngày sinh</label>
+                        <input type="date" id="info-dob" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-1">Địa chỉ</label>
+                    <input type="text" id="info-address" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div class="flex space-x-4">
+                    <button type="submit" class="w-full btn-primary text-white py-2 rounded-lg hover:opacity-90 transition duration-200">
+                        <i class="fas fa-save mr-2"></i>Lưu thay đổi
+                    </button>
+                    <button type="button" onclick="closeUserInfoModal()" class="w-full bg-gray-300 text-gray-800 py-2 rounded-lg hover:bg-gray-400 transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Đóng
+                    </button>
+                </div>
+            </form>
+
+            <button onclick="closeUserInfoModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="editNotificationModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-xl w-full mx-4 relative">
+            <h3 class="text-2xl font-bold mb-6 text-yellow-600"><i class="fas fa-edit mr-2"></i>Sửa Thông báo</h3>
+            <form onsubmit="handleEditNotification(event)">
+                <input type="hidden" id="edit-notif-id">
+                 <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Đối tượng nhận</label>
+                    <select id="edit-notif-target" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-500" required>
+                        <option value="all">Tất cả (SV/GV)</option>
+                        <option value="students">Chỉ Sinh viên</option>
+                        <option value="teachers">Chỉ Giảng viên</option>
+                    </select>
+                </div>
+                 <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tiêu đề</label>
+                    <input type="text" id="edit-notif-title" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Nội dung</label>
+                    <textarea rows="4" id="edit-notif-content" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-500" required></textarea>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tệp đính kèm hiện tại:</label>
+                    <p id="edit-notif-current-attachment" class="text-sm text-gray-600 mb-2 italic"></p>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Đổi đính kèm mới</label>
+                    <input type="file" id="edit-notif-attachment" class="w-full p-2 border rounded-lg focus:outline-none focus:border-yellow-500">
+                </div>
+
+                <div class="flex space-x-4">
+                    <button type="submit" class="w-full bg-yellow-600 text-white py-2 rounded-lg hover:bg-yellow-700 transition duration-200">
+                        <i class="fas fa-save mr-2"></i>Lưu thay đổi
+                    </button>
+                    <button type="button" onclick="closeEditNotificationModal()" class="w-full bg-gray-300 text-gray-800 py-2 rounded-lg hover:bg-gray-400 transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Hủy
+                    </button>
+                </div>
+            </form>
+
+            <button onclick="closeEditNotificationModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+
+    <div id="forgotPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-sm w-full mx-4 relative">
+            <h3 class="text-xl font-bold mb-6 text-red-600"><i class="fas fa-key mr-2"></i>Quên Mật khẩu</h3>
+            <form onsubmit="handleForgotPassword(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Nhập Mã số của bạn</label>
+                    <input type="text" id="forgot-id" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-red-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Nhập Email đã đăng ký</label>
+                    <input type="email" id="forgot-email" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-red-500" required>
+                </div>
+                <p id="forgot-error-msg" class="text-red-500 text-center mt-3 hidden">Thông tin không chính xác hoặc không tìm thấy tài khoản.</p>
+                <p id="forgot-success-msg" class="text-green-500 text-center mt-3 hidden">Đã gửi link lấy lại mật khẩu tới email của bạn. Vui lòng kiểm tra.</p>
+
+                <button type="submit" class="w-full bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition duration-200 mt-4">
+                    <i class="fas fa-envelope mr-2"></i>Lấy lại Mật khẩu
+                </button>
+            </form>
+            <button onclick="closeForgotPasswordModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="viewNotificationModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-xl w-full mx-4 relative">
+            <h3 class="text-2xl font-bold mb-4 text-blue-600" id="view-notif-title"><i class="fas fa-info-circle mr-2"></i>Chi tiết Thông báo</h3>
+            <div class="border-b pb-2 mb-4">
+                <p class="text-xs text-gray-500">Đăng bởi: <span id="view-notif-sender" class="font-medium"></span> - <span id="view-notif-date"></span></p>
+                <p class="text-xs text-gray-500 mt-1">Đối tượng: <span id="view-notif-target-text" class="font-medium"></span></p>
+            </div>
+
+            <p id="view-notif-content" class="text-gray-700 mb-6 whitespace-pre-line"></p>
+
+            <div id="view-notif-attachment-container" class="border-t pt-4">
+                <h4 class="font-semibold mb-2 text-gray-700"><i class="fas fa-paperclip mr-2"></i>Tệp đính kèm:</h4>
+                <div id="view-notif-attachment-info" class="bg-gray-100 p-4 rounded-lg">
+                    <p class="text-sm text-gray-600 italic" id="view-attachment-name">Không có tệp đính kèm</p>
+                    <button onclick="downloadAttachment()" id="download-attachment-btn" class="text-blue-600 hover:underline mt-2 text-sm hidden">
+                         <i class="fas fa-download mr-1"></i>Tải xuống (Mô phỏng)
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeViewNotificationModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="documentModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-lg w-full mx-4 relative">
+            <h3 class="text-2xl font-bold mb-6 text-blue-600" id="documentModalTitle"></h3>
+            <form id="documentForm" onsubmit="handleSaveDocument(event)">
+                <input type="hidden" id="doc-id">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tên tài liệu / Bài tập</label>
+                    <input type="text" id="doc-name" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Ghi chú / Mô tả</label>
+                    <textarea id="doc-description" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="VD: Slide bài giảng tuần 1-3, hoặc Deadline nộp bài..."></textarea>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tải lên tệp (Mô phỏng)</label>
+                    <input type="file" id="doc-file" class="w-full p-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex space-x-4">
+                    <button type="submit" id="doc-submit-btn" class="w-full btn-primary text-white py-2 rounded-lg hover:opacity-90 transition duration-200"></button>
+                    <button type="button" onclick="closeDocumentModal()" class="w-full bg-gray-300 text-gray-800 py-2 rounded-lg hover:bg-gray-400 transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Hủy
+                    </button>
+                </div>
+            </form>
+            <button onclick="closeDocumentModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="submissionModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-8 max-w-lg w-full mx-4 relative">
+            <h3 class="text-2xl font-bold mb-6 text-yellow-600"><i class="fas fa-upload mr-2"></i>Nộp bài tập</h3>
+            <form id="submissionForm" onsubmit="handleSubmitAssignment(event)">
+                <input type="hidden" id="submission-doc-id">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tên file bài nộp</label>
+                    <input type="text" id="submission-name" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-500" placeholder="VD: BTL_Nhom5_SV001.zip" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Ghi chú cho giảng viên</label>
+                    <textarea id="submission-note" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-500" placeholder="Ghi chú thêm nếu có..."></textarea>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Tải lên tệp của bạn (Mô phỏng)</label>
+                    <input type="file" id="submission-file" class="w-full p-2 border rounded-lg focus:outline-none focus:border-yellow-500" required>
+                </div>
+                <div class="flex space-x-4">
+                    <button type="submit" class="w-full bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600 transition duration-200">
+                        <i class="fas fa-paper-plane mr-2"></i>Xác nhận nộp bài
+                    </button>
+                    <button type="button" onclick="closeSubmissionModal()" class="w-full bg-gray-300 text-gray-800 py-2 rounded-lg hover:bg-gray-400 transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Hủy
+                    </button>
+                </div>
+            </form>
+            <button onclick="closeSubmissionModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="landingPage">
+        <header class="gradient-bg text-white">
+            <div class="container mx-auto px-4 py-6">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-graduation-cap text-3xl"></i>
+                        <h1 class="text-2xl font-bold">StuM</h1>
+                    </div>
+                    <div class="space-x-4">
+                        <button onclick="openAuthModal('login')" class="bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-gray-100 transition duration-200">
+                            Đăng nhập
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="gradient-bg text-white py-20">
+            <div class="container mx-auto px-4 text-center">
+                <h2 class="text-5xl font-bold mb-6">Hệ thống Quản lý Sinh viên</h2>
+                <p class="text-xl mb-8 max-w-2xl mx-auto">Giải pháp toàn diện cho việc quản lý học tập và công tác giảng dạy</p>
+                <button onclick="openAuthModal('login')" class="bg-white text-blue-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-gray-100 transition duration-200">
+                    Bắt đầu ngay
+                </button>
+            </div>
+        </section>
+
+        <section class="py-20 bg-white">
+            <div class="container mx-auto px-4">
+                <h3 class="text-3xl font-bold text-center mb-12 text-gray-800">Các tính năng chính</h3>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="text-center p-6 bg-gray-50 rounded-lg shadow-lg">
+                        <i class="fas fa-user-check text-4xl text-blue-500 mb-4"></i>
+                        <h4 class="text-xl font-semibold mb-2">Điểm danh nhanh</h4>
+                        <p class="text-gray-600">Hệ thống điểm danh tức thời, cập nhật trạng thái chuyên cần.</p>
+                    </div>
+                    <div class="text-center p-6 bg-gray-50 rounded-lg shadow-lg">
+                        <i class="fas fa-calendar-alt text-4xl text-purple-500 mb-4"></i>
+                        <h4 class="text-xl font-semibold mb-2">Quản lý Lịch trình</h4>
+                        <p class="text-gray-600">Xem lịch học/lịch dạy và lịch thi tập trung.</p>
+                    </div>
+                    <div class="text-center p-6 bg-gray-50 rounded-lg shadow-lg">
+                        <i class="fas fa-file-medical text-4xl text-red-500 mb-4"></i>
+                        <h4 class="text-xl font-semibold mb-2">Xin nghỉ & Phê duyệt</h4>
+                        <p class="text-gray-600">Quy trình gửi và phê duyệt đơn xin nghỉ học trực tuyến.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="dashboard" class="hidden h-full">
+        <header class="gradient-bg text-white shadow-lg">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-graduation-cap text-2xl"></i>
+                        <h1 class="text-xl font-bold">StuM</h1>
+                        <span id="userRole" class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-sm"></span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2 cursor-pointer p-1 rounded-lg hover:bg-white hover:bg-opacity-10 transition duration-200" onclick="openUserInfoModal()">
+                            <img id="userAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-full">
+                            <span id="userName" class="font-medium">User</span>
+                            <i class="fas fa-cog text-sm ml-1"></i>
+                        </div>
+                        <button onclick="logout()" class="bg-white bg-opacity-20 px-3 py-1 rounded-lg hover:bg-opacity-30 transition duration-200">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Đăng xuất
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="nav-horizontal shadow-md">
+            <div class="container mx-auto px-4">
+                <div id="studentNav" class="flex space-x-0 overflow-x-auto hidden">
+                    <button onclick="showSection('attendance', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap active">
+                        <i class="fas fa-user-check"></i><span>Điểm danh</span>
+                    </button>
+                    <button onclick="showSection('schedule', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-calendar-alt"></i><span>Lịch học</span>
+                    </button>
+                    <button onclick="showSection('exam', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-clipboard-list"></i><span>Lịch thi</span>
+                    </button>
+                    <button onclick="showSection('leave', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-file-medical"></i><span>Xin nghỉ</span>
+                    </button>
+                    <button onclick="showSection('documents', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-book"></i><span>Tài liệu & Nộp bài</span>
+                    </button>
+                    <button onclick="showSection('notifications', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-bullhorn"></i><span>Thông báo</span>
+                    </button>
+                </div>
+
+                <div id="teacherNav" class="flex space-x-0 overflow-x-auto hidden">
+                    <button onclick="showSection('attendance', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap active">
+                        <i class="fas fa-user-check"></i><span>Điểm danh lớp</span>
+                    </button>
+                    <button onclick="showSection('schedule', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-calendar-alt"></i><span>Lịch dạy/Công tác</span>
+                    </button>
+                    <button onclick="showSection('leave-approval', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-check-double"></i><span>Phê duyệt nghỉ</span>
+                    </button>
+                    <button onclick="showSection('documents', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-book"></i><span>QL Tài liệu</span>
+                    </button>
+                    <button onclick="showSection('reports', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-chart-line"></i><span>Báo cáo điểm danh</span>
+                    </button>
+                    <button onclick="showSection('notifications', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-bell"></i><span>Thông báo </span>
+                    </button>
+                </div>
+
+                <div id="adminNav" class="flex space-x-0 overflow-x-auto hidden">
+                    <button onclick="showSection('admin-user-management', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap active">
+                        <i class="fas fa-users-cog"></i><span>QL Tài khoản</span>
+                    </button>
+                    <button onclick="showSection('notifications', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-bell"></i><span>QL Thông báo</span>
+                    </button>
+                    <button onclick="showSection('schedule', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-calendar-alt"></i><span>Lịch trình/Họp</span>
+                    </button>
+                    <button onclick="showSection('reports', this)" class="nav-item-horizontal flex items-center space-x-2 px-6 py-4 text-white whitespace-nowrap">
+                        <i class="fas fa-chart-bar"></i><span>Báo cáo & Thống kê</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container mx-auto px-4 py-6">
+
+            <div id="attendance-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-user-check text-blue-500 mr-2"></i>Điểm danh</h2>
+
+                <div id="studentAttendance" class="hidden">
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <div class="text-center mb-6">
+                            <div id="attendanceAvailable" class="status-open text-white p-8 rounded-lg hidden">
+                                <i class="fas fa-user-check text-6xl mb-4"></i>
+                                <h3 class="text-xl font-semibold mb-2">Điểm danh đang mở</h3>
+                                <p class="text-green-100 mb-4">Giảng viên đã mở điểm danh cho môn **Cơ sở dữ liệu**</p>
+                                <p id="attendance-closing-time" class="text-sm font-medium mb-4 text-yellow-300"></p>
+                                <button onclick="doAttendance()" class="bg-white text-green-600 px-6 py-2 rounded-lg font-semibold hover:bg-gray-100 transition duration-200">
+                                    <i class="fas fa-hand-paper mr-2"></i>Điểm danh ngay
+                                </button>
+                            </div>
+                            <div id="attendanceNotAvailable" class="bg-gradient-to-r from-gray-500 to-gray-600 text-white p-8 rounded-lg">
+                                <i class="fas fa-clock text-6xl mb-4"></i>
+                                <h3 class="text-xl font-semibold mb-2">Chưa có lớp điểm danh</h3>
+                                <p class="text-gray-100 mb-4">Chờ giảng viên mở điểm danh</p>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-4">Lịch sử điểm danh hôm nay</h3>
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Môn học</th><th class="text-left py-3 px-4">Thời gian</th><th class="text-left py-3 px-4">Trạng thái</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b"><td class="py-3 px-4">Lập trình Web</td><td class="py-3 px-4">8:00 - 10:00</td><td class="py-3 px-4" data-subject="web"></td></tr>
+                                <tr class="border-b"><td class="py-3 px-4">Cơ sở dữ liệu</td><td class="py-3 px-4">13:00 - 15:00</td><td class="py-3 px-4" data-subject="db"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="teacherAttendance" class="hidden">
+                    <div class="grid lg:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white p-6 rounded-lg shadow-sm border"><p class="text-gray-600 text-sm">Tổng SV</p><p class="text-2xl font-bold text-blue-600">45</p></div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border"><p class="text-gray-600 text-sm">Đã điểm danh</p><p class="text-2xl font-bold text-green-600" id="teacher-attended-count">0</p></div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border"><p class="text-gray-600 text-sm">Vắng mặt</p><p class="text-2xl font-bold text-red-600" id="teacher-absent-count">45</p></div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <div class="flex justify-between items-start mb-6">
+                            <h3 class="text-lg font-semibold">Quản lý điểm danh môn **Cơ sở dữ liệu**</h3>
+                            <div class="space-x-3 flex items-center">
+                                <div id="attendance-controls">
+                                    <label for="close-time" class="text-sm text-gray-600 block mb-1">Thời gian đóng (Tùy chọn):</label>
+                                    <input type="time" id="close-time" class="px-3 py-1 border rounded-lg text-sm w-32" disabled>
+                                </div>
+
+                                <button id="startAttendanceBtn" onclick="startTeacherAttendance()" class="btn-primary text-white px-4 py-2 rounded-lg hover:opacity-90 transition duration-200">
+                                    <i class="fas fa-play mr-2"></i>Mở điểm danh
+                                </button>
+                                <button id="stopAttendanceBtn" onclick="stopTeacherAttendance()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-200 hidden">
+                                    <i class="fas fa-stop mr-2"></i>Ngưng điểm danh
+                                </button>
+                                <button onclick="exportAttendance()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition duration-200">
+                                    <i class="fas fa-download mr-2"></i>Xuất thống kê
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="attendanceActiveSection" class="text-center mb-6 hidden">
+                            <div class="status-open text-white p-6 rounded-lg inline-block">
+                                <i class="fas fa-broadcast-tower text-6xl mb-4"></i>
+                                <p class="text-lg">Điểm danh đang mở</p>
+                                <p class="text-sm text-green-100">Sinh viên có thể bấm điểm danh</p>
+                                <p id="teacher-closing-countdown" class="text-sm font-medium mt-1 text-yellow-300"></p>
+                                <div class="mt-3 text-sm"><span class="bg-white bg-opacity-20 px-3 py-1 rounded-full"><i class="fas fa-users mr-1"></i><span id="attendedCount">0</span> sinh viên đã điểm danh</span></div>
+                            </div>
+                        </div>
+
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Mã SV</th><th class="text-left py-3 px-4">Họ tên</th><th class="text-left py-3 px-4">Thời gian điểm danh</th><th class="text-left py-3 px-4">Trạng thái</th><th class="text-left py-3 px-4">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="teacher-attendance-list">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="schedule-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-calendar-alt text-purple-500 mr-2"></i>Lịch trình</h2>
+                <div class="bg-white rounded-lg shadow-sm border p-6">
+                    <h3 id="schedule-title" class="text-lg font-semibold mb-4"></h3>
+                    <div id="schedule-content" class="space-y-4">
+                        </div>
+                </div>
+            </div>
+
+            <div id="exam-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-clipboard-list text-orange-500 mr-2"></i>Lịch thi học kỳ</h2>
+                <div class="bg-white rounded-lg shadow-sm border p-6">
+                    <h3 class="text-lg font-semibold mb-4">Danh sách môn thi sắp tới (Học kỳ 1, 2024-2025)</h3>
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Môn học</th><th class="text-left py-3 px-4">Ngày thi</th><th class="text-left py-3 px-4">Giờ thi</th><th class="text-left py-3 px-4">Phòng thi</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b"><td class="py-3 px-4">Cơ sở dữ liệu</td><td class="py-3 px-4">05/01/2025</td><td class="py-3 px-4">9:00 - 11:00</td><td class="py-3 px-4">Hội trường B</td></tr>
+                            <tr class="border-b"><td class="py-3 px-4">Lập trình Web</td><td class="py-3 px-4">07/01/2025</td><td class="py-3 px-4">14:00 - 16:00</td><td class="py-3 px-4">Phòng C201</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="leave-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-file-medical text-red-500 mr-2"></i>Quản lý Đơn xin nghỉ học</h2>
+
+                <div class="grid lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                         <h3 class="text-xl font-semibold mb-4 text-red-600"><i class="fas fa-paper-plane mr-2"></i>Gửi Đơn Xin nghỉ</h3>
+                         <form onsubmit="handleLeaveRequest(event)">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Môn học/Lớp</label>
+                                <select id="leave-subject" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                                    <option>Lập trình Web</option><option>Cơ sở dữ liệu</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Ngày xin nghỉ</label>
+                                <input type="date" id="leave-date" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Lý do</label>
+                                <textarea rows="3" id="leave-reason" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="Vui lòng nêu rõ lý do xin nghỉ" required></textarea>
+                            </div>
+                            <div class="mb-6">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Minh chứng đính kèm</label>
+                                <input type="file" id="leave-attachment" class="w-full p-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                            </div>
+
+                            <button type="submit" class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition duration-200">
+                                <i class="fas fa-paper-plane mr-2"></i>Gửi đơn xin nghỉ
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <h3 class="text-xl font-semibold mb-4 text-blue-600"><i class="fas fa-history mr-2"></i>Đơn đã gửi (Lịch sử)</h3>
+                        <div id="sentLeaveRequests" class="space-y-4 text-sm">
+                            </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="documents-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-book text-green-500 mr-2"></i>Quản lý Tài liệu & Bài tập</h2>
+
+                <div id="teacherDocuments" class="hidden">
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">Quản lý Tài liệu Môn Lập trình Web</h3>
+                            <button onclick="openDocumentModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                                <i class="fas fa-plus mr-2"></i>Thêm tài liệu/Bài tập
+                            </button>
+                        </div>
+                        <ul id="document-list-teacher" class="divide-y divide-gray-200">
+                            </ul>
+                    </div>
+                </div>
+
+                <div id="studentDocuments" class="hidden">
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <h3 class="text-lg font-semibold mb-4">Tài liệu môn **Lập trình Web**</h3>
+                        <ul id="document-list-student" class="divide-y divide-gray-200">
+                           </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="leave-approval-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-check-double text-green-500 mr-2"></i>Phê duyệt đơn xin nghỉ (Sinh viên)</h2>
+
+                <div class="bg-white rounded-lg shadow-sm border p-6 mb-8">
+                    <h3 class="text-xl font-semibold mb-4 text-yellow-600"><i class="fas fa-clock mr-2"></i>Đơn Chờ Duyệt</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Mã SV</th><th class="text-left py-3 px-4">Tên SV</th><th class="text-left py-3 px-4">Môn học</th><th class="text-left py-3 px-4">Ngày nghỉ</th><th class="text-left py-3 px-4">Lý do</th><th class="text-left py-3 px-4">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="pending-leave-approval-list">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="processed-requests-container" class="bg-white rounded-lg shadow-sm border p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-blue-600"><i class="fas fa-history mr-2"></i>Lịch sử Đơn Đã Xử Lý</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Mã SV</th><th class="text-left py-3 px-4">Tên SV</th><th class="text-left py-3 px-4">Môn học</th><th class="text-left py-3 px-4">Ngày nghỉ</th><th class="text-left py-3 px-4">Trạng thái</th><th class="text-left py-3 px-4">Ngày xử lý</th></tr>
+                            </thead>
+                            <tbody id="processed-leave-approval-list">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="notifications-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-bullhorn text-yellow-500 mr-2"></i>Quản lý Thông báo</h2>
+
+                <div class="grid lg:grid-cols-2 gap-6">
+                    <div id="createNotificationContainer" class="hidden">
+                        <div id="createNotification" class="bg-white rounded-lg shadow-sm border p-6 mb-6">
+                            <h3 class="text-xl font-semibold mb-4 text-blue-600"><i class="fas fa-share-square mr-2"></i>Đăng Thông báo mới</h3>
+                            <form onsubmit="handleCreateNotification(event)">
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">Đối tượng nhận</label>
+                                    <select id="notif-target" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                                        <option value="all">Tất cả (SV/GV)</option>
+                                        <option value="students">Chỉ Sinh viên</option>
+                                        <option value="teachers">Chỉ Giảng viên</option>
+                                    </select>
+                                </div>
+                                 <div class="mb-4">
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">Tiêu đề</label>
+                                    <input type="text" id="notif-title" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">Nội dung</label>
+                                    <textarea rows="4" id="notif-content" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required></textarea>
+                                </div>
+                                <div class="mb-6">
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">Đính kèm ảnh/tệp (Mô phỏng)</label>
+                                    <input type="file" id="notif-attachment" class="w-full p-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                </div>
+
+                                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition duration-200">
+                                    <i class="fas fa-share-square mr-2"></i>Đăng Thông báo
+                                </button>
+                            </form>
+                        </div>
+
+                        <div id="notificationHistory" class="bg-white rounded-lg shadow-sm border p-6 hidden">
+                            <h3 class="text-xl font-semibold mb-4 text-orange-600"><i class="fas fa-history mr-2"></i>Lịch sử Thông báo Đã Tạo</h3>
+                            <div id="historyList" class="space-y-4">
+                                </div>
+                        </div>
+                    </div>
+
+
+                    <div id="viewNotificationsContainer">
+                        <h3 class="text-xl font-semibold mb-4 text-green-600"><i class="fas fa-bell mr-2"></i>Thông báo Mới nhất (<span id="notif-view-title"></span>)</h3>
+                        <div id="notificationList" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="reports-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-chart-bar text-indigo-500 mr-2"></i>Báo cáo & Thống kê</h2>
+
+                <div id="teacherReports" class="hidden">
+                    <div class="bg-white rounded-lg shadow-sm border p-6">
+                        <h3 class="text-lg font-semibold mb-4">Thống kê Điểm danh Môn Cơ sở dữ liệu</h3>
+                        <p class="text-gray-600 mb-4">Tỷ lệ chuyên cần trung bình của lớp: **85%**</p>
+                        <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-chart-pie mr-2"></i>Xem Báo cáo Chi tiết
+                        </button>
+                    </div>
+                </div>
+
+                <div id="adminReports" class="hidden">
+                    <div class="grid lg:grid-cols-2 gap-6">
+                         <div class="bg-white rounded-lg shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold mb-4">Thống kê Điểm danh Toàn hệ thống</h3>
+                            <p class="text-gray-600 mb-4">Tỷ lệ chuyên cần chung của SV: **92%**</p>
+                            <button class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                                <i class="fas fa-chart-pie mr-2"></i>Xem Chi tiết
+                            </button>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold mb-4">Thống kê Sử dụng Hệ thống</h3>
+                            <p class="text-gray-600 mb-2">Tổng số tài khoản: <span id="total-users" class="font-bold text-blue-600">4</span></p>
+                            <p class="text-gray-600 mb-4">Lượt đăng nhập trong 7 ngày: **150**</p>
+                            <button class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700">
+                                <i class="fas fa-history mr-2"></i>Xem Lịch sử truy cập
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-user-management-section" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800"><i class="fas fa-users-cog text-cyan-500 mr-2"></i>Quản lý Tài khoản Người dùng</h2>
+                <div class="bg-white rounded-lg shadow-sm border p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">Danh sách người dùng</h3>
+                        <button onclick="openAdminRegisterModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                            <i class="fas fa-user-plus mr-2"></i>Tạo tài khoản mới
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b bg-gray-50"><th class="text-left py-3 px-4">Mã số</th><th class="text-left py-3 px-4">Họ tên</th><th class="text-left py-3 px-4">Loại TK</th><th class="text-left py-3 px-4">Khoa/Bộ môn</th><th class="text-left py-3 px-4">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="user-management-list">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
